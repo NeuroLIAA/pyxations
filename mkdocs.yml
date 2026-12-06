@@ -100,4 +100,31 @@ plugins:
 
   - search
 
+  # Publishes llms.txt (an index of the pages below) and llms-full.txt (their
+  # full text, API reference included) at the site root, for coding agents.
+  - llmstxt:
+      full_output: llms-full.txt
+      markdown_description: >-
+        Pyxations converts raw eye-tracking recordings (EyeLink, Tobii,
+        Gazepoint, WebGazer) into a BIDS dataset with `dataset_to_bids`, then
+        computes derivatives (parsing, fixation/saccade detection, trial
+        segmentation) with `compute_derivatives_for_dataset`, and loads them
+        for analysis and plotting.
+      sections:
+        Getting started:
+          - index.md
+          - requirements.md
+          - installation.md
+          - quickstart.md
+          - usage.md
+          - concepts.md
+        Tutorials:
+          - tutorials/eyelink_example.ipynb
+          - tutorials/tobii_example.ipynb
+          - tutorials/gazepoint_example.ipynb
+          - tutorials/webgazer_example.ipynb
+          - tutorials/multimatch_example.ipynb
+        API reference:
+          - api/*.md
+
 copyright: Copyright &copy; 2026 Laboratorio de Inteligencia Artificial Aplicada (ICC-UBA-CONICET)
