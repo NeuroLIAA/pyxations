@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use Pyxations in your work, please cite the paper below."
-title: "Pyxations: organizing, parsing, and analysing eye-movement data using Python"
+title: "Pyxations: organizing, parsing, and analyzing eye-movement data using Python"
 type: software
 authors:
   - family-names: Ruarte
@@ -26,7 +26,7 @@ repository-code: "https://github.com/NeuroLIAA/pyxations"
 url: "https://neuroliaa.github.io/pyxations"
 preferred-citation:
   type: article
-  title: "Pyxations: organizing, parsing, and analysing eye-movement data using Python"
+  title: "Pyxations: organizing, parsing, and analyzing eye-movement data using Python"
   authors:
     - family-names: Ruarte
       given-names: Gonzalo
@@ -42,4 +42,8 @@ preferred-citation:
       orcid: "https://orcid.org/0000-0002-5725-6539"
   journal: "Journal of Open Source Software"
   year: 2026
+  month: 12
+  volume: 11
+  issue: 128
+  start: 10899
   doi: 10.21105/joss.10899
