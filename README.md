@@ -1,5 +1,6 @@
 # Pyxations
 
+[![DOI](https://joss.theoj.org/papers/10.21105/joss.10899/status.svg)](https://doi.org/10.21105/joss.10899)
 [![codecov](https://codecov.io/gh/NeuroLIAA/pyxations/branch/main/graph/badge.svg)](https://codecov.io/gh/NeuroLIAA/pyxations)
 
 <div>
@@ -152,14 +153,17 @@ uv pip install -e '.[docs]'
 
 If you use Pyxations in your work, please cite the paper:
 
-> Ruarte, G., Juantorena, G., González, J., & Kamienkowski, J. E. (2026). Pyxations: organizing, parsing, and analysing eye-movement data using Python. *Journal of Open Source Software*. https://doi.org/10.21105/joss.10899
+> Ruarte, G., Juantorena, G., González, J., & Kamienkowski, J. E. (2026). Pyxations: organizing, parsing, and analyzing eye-movement data using Python. *Journal of Open Source Software*, *11*(128), 10899. https://doi.org/10.21105/joss.10899
 
 ```bibtex
 @article{Ruarte2026Pyxations,
   author  = {Ruarte, Gonzalo and Juantorena, Gustavo and Gonz{\'a}lez, Joaqu{\'\i}n and Kamienkowski, Juan Esteban},
-  title   = {Pyxations: organizing, parsing, and analysing eye-movement data using Python},
+  title   = {Pyxations: organizing, parsing, and analyzing eye-movement data using Python},
   journal = {Journal of Open Source Software},
   year    = {2026},
+  volume  = {11},
+  number  = {128},
+  pages   = {10899},
   doi     = {10.21105/joss.10899}
 }
 ```
