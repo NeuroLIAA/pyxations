@@ -43,6 +43,7 @@ dev = [
 docs = [
     "mkdocs",
     "mkdocs-jupyter",
+    "mkdocs-llmstxt",
     "mkdocs-material",
     "mkdocstrings[python]",
     "multimatch-gaze>=0.1.3",
