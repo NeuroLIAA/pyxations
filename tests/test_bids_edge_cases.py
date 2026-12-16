@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import json
 import subprocess
 from pathlib import Path
@@ -30,6 +31,30 @@ def _recording(**updates):
     }
     values.update(updates)
     return bids.EyeRecording(**values)
+
+
+@pytest.mark.parametrize(
+    "prefix, task",
+    [
+        ("sub-01_ses-first_task-visualsearch_recording-eye2", "visualsearch"),
+        ("sub-01_recording-eye1", None),
+    ],
+)
+def test_physio_events_preserve_numeric_fields_and_task(tmp_path, prefix, task):
+    events = pl.DataFrame(
+        {"trial_type": ["fixation"], "duration": [0.25], "onset": [123.5], "eye": ["R"]}
+    )
+    data, sidecar = bids._write_physio_events(events, destination=tmp_path, prefix=prefix)
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+    assert meta["Columns"] == ["onset", "duration", "trial_type", "eye"]
+    assert "onset" not in meta and "duration" not in meta
+    assert meta["eye"]["Description"]
+    if task is None:
+        assert "TaskName" not in meta
+    else:
+        assert meta["TaskName"] == task
+    with gzip.open(data, "rt", encoding="utf-8") as stream:
+        assert stream.read().splitlines() == ["123.5\t0.25\tfixation\tR"]
 
 
 def test_eye_recording_normalization_and_validation():

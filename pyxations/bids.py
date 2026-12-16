@@ -856,6 +856,31 @@ def _write_recording(
     return tsv_path, json_path
 
 
+def _physio_events_metadata(columns: list[str], prefix: str) -> dict:
+    metadata = {
+        "Columns": columns,
+        "Description": (
+            "Messages and tracker-reported events retained from the raw "
+            "eye-tracking recording."
+        ),
+        "OnsetSource": "timestamp",
+    }
+    task_match = re.search(r"(?:^|_)task-([^_]+)", prefix)
+    if task_match:
+        metadata["TaskName"] = task_match.group(1)
+    for column in columns:
+        # BIDS defines these numeric fields. A description-only entry would
+        # implicitly redeclare them as strings in the validator.
+        if column in ("onset", "duration"):
+            continue
+        metadata[column] = {
+            "Description": (
+                f"Raw eye-tracking event field retained by Pyxations ({column})."
+            )
+        }
+    return metadata
+
+
 def _write_physio_events(
     events: pl.DataFrame,
     *,
@@ -875,21 +900,7 @@ def _write_physio_events(
     json_path = destination / f"{prefix}_physioevents.json"
     destination.mkdir(parents=True, exist_ok=True)
     write_tsv(path, frame, include_header=False, compressed=True)
-    metadata = {
-        "Columns": columns,
-        "Description": (
-            "Messages and tracker-reported events retained from the raw "
-            "eye-tracking recording."
-        ),
-        "OnsetSource": "timestamp",
-    }
-    for column in columns:
-        metadata[column] = {
-            "Description": (
-                f"Raw eye-tracking event field retained by Pyxations ({column})."
-            )
-        }
-    _write_json(json_path, metadata)
+    _write_json(json_path, _physio_events_metadata(columns, prefix))
     return path, json_path
 
 
