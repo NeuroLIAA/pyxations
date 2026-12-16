@@ -174,6 +174,61 @@ GAZE_COORDS 0 0 800 600
         bids._read_eyelink_bundle(empty)
 
 
+def test_eyelink_does_not_turn_calibration_numbers_into_gaze(tmp_path):
+    path = tmp_path / "blocks.asc"
+    path.write_text(
+        """-5211 5211 -2764 2764
+MSG -25 !CAL
+42 1 2 3
+START -10 LEFT RIGHT SAMPLES EVENTS
+SAMPLES GAZE LEFT RIGHT RATE 1000 TRACKING CR
+MSG -10 !MODE RECORD CR 1000 2 0 LR
+-5211 5211 -2764 2764
+-10 100 200 3 110 210 4
+-9 . . 0 111 211 5
+-8 123 234 3
+END -7 SAMPLES EVENTS
+MSG 100 !CAL
+101 1 2 3 4 5 6
+START 200 LEFT SAMPLES EVENTS
+MSG 200 !MODE RECORD CR 1000 2 0 L
+200 120 220 4
+201 121 221 5
+END 202 SAMPLES EVENTS
+202 3 4 5
+""",
+        encoding="utf-8",
+    )
+
+    bundle = bids._read_eyelink_bundle(path)
+    left, right = bundle.recordings
+
+    assert left.recorded_eye == "left" and right.recorded_eye == "right"
+    assert left.samples["timestamp"].to_list() == [-10.0, -9.0, 200.0, 201.0]
+    assert left.samples["x_coordinate"].to_list() == [100.0, None, 120.0, 121.0]
+    assert right.samples["timestamp"].to_list() == [-10.0, -9.0]
+    assert right.samples["x_coordinate"].to_list() == [110.0, 111.0]
+    assert "101 1 2 3 4 5 6" in bundle.calibration["line"].to_list()
+    assert bundle.events.height == 4
+
+
+def test_eyelink_markerless_export_still_uses_record_mode(tmp_path):
+    path = tmp_path / "markerless.asc"
+    path.write_text(
+        """SAMPLES GAZE LEFT RATE 1000 TRACKING CR
+MSG 100 !CAL
+-5211 5211 -2764 2764
+MSG 200 !MODE RECORD CR 1000 2 0 L
+200 11 21 3
+201 12 22 4
+""",
+        encoding="utf-8",
+    )
+    (left,) = bids._read_eyelink_bundle(path).recordings
+    assert left.recorded_eye == "left"
+    assert left.samples["timestamp"].to_list() == [200.0, 201.0]
+
+
 def test_primary_recording_and_writer_input_validation(tmp_path):
     malformed = tmp_path / "broken.csv"
     malformed.write_bytes(b"\xff\xfe")
