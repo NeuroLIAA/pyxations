@@ -448,8 +448,17 @@ def _read_eyelink_bundle(path: Path) -> SourceRecordingBundle:
         calibration_active = False
         screen_width: int | None = None
         screen_height: int | None = None
+        recording_start: float | None = None
+        start_marker = re.compile(r"^START\s+(-?\d+(?:\.\d+)?)(?:\s|$)")
 
         with ascii_path.open("r", encoding="utf-8", errors="replace") as stream:
+            # Native EDF2ASC exports delimit samples with START/END. Detect
+            # that format before processing any numeric calibration rows.
+            # Sample-only ASC exports may have no block markers.
+            has_recording_blocks = any(
+                start_marker.match(line.lstrip()) for line in stream
+            )
+            stream.seek(0)
             for line_number, raw_line in enumerate(stream):
                 line = raw_line.strip()
                 if not line:
@@ -489,6 +498,18 @@ def _read_eyelink_bundle(path: Path) -> SourceRecordingBundle:
                 if not fields:
                     continue
                 kind = fields[0]
+                if kind == "START":
+                    match = start_marker.match(line)
+                    if match:
+                        recording_start = float(match.group(1))
+                        eyes = set(fields[2:]).intersection({"LEFT", "RIGHT"})
+                        recorded = ("L" if "LEFT" in eyes else "") + (
+                            "R" if "RIGHT" in eyes else ""
+                        )
+                    continue
+                if kind == "END":
+                    recording_start = None
+                    continue
                 if kind == "MSG" and len(fields) >= 3:
                     try:
                         onset = float(fields[1])
@@ -554,6 +575,13 @@ def _read_eyelink_bundle(path: Path) -> SourceRecordingBundle:
                     continue
                 if not re.fullmatch(r"-?\d+(?:\.\d+)?", fields[0]):
                     continue
+                if has_recording_blocks:
+                    if recording_start is None or float(fields[0]) < recording_start:
+                        continue
+                elif calibration_active:
+                    # For legacy markerless exports, !MODE RECORD ends the
+                    # calibration block; its numeric diagnostics aren't gaze.
+                    continue
                 numeric = [
                     float(value) if re.fullmatch(r"-?\d+(?:\.\d+)?", value) else None
                     for value in fields[:7]
@@ -561,7 +589,9 @@ def _read_eyelink_bundle(path: Path) -> SourceRecordingBundle:
                 eye_mode = recorded
                 if not eye_mode:
                     eye_mode = "LR" if len(numeric) >= 7 else "L"
-                if set(eye_mode) == {"L", "R"} and len(numeric) >= 7:
+                if set(eye_mode) == {"L", "R"}:
+                    if len(numeric) < 7:
+                        continue
                     left.append(
                         {
                             "timestamp": numeric[0],
