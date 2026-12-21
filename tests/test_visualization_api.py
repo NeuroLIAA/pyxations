@@ -187,6 +187,19 @@ def test_saccade_histogram_uses_screen_coordinates(tmp_path, multipanel):
         plt.close(fig)
 
 
+def test_saccade_histogram_keeps_near_boundary_angles_in_their_sector(tmp_path):
+    angles = [float(np.nextafter(225.0, 0.0)), 225.0]
+    saccades = pl.DataFrame({"deg": angles, "dir": ["", ""]})
+    Visualization(tmp_path, "eyelink").sacc_direction(saccades)
+    try:
+        mass = [bar.get_height() * bar.get_width() for bar in plt.gca().patches]
+        expected = np.zeros(24)
+        expected[14:16] = 0.5
+        np.testing.assert_allclose(mass, expected)
+    finally:
+        plt.close()
+
+
 def test_saccade_histogram_wraps_angles_and_skips_nonfinite(tmp_path):
     saccades = pl.DataFrame(
         {"deg": [-180.0, 180.0, 360.0, np.nan, np.inf, None], "dir": [""] * 6}

@@ -504,16 +504,17 @@ class Visualization:
             return
 
         n_bins = 24
-        angles = np.deg2rad(degrees % 360)
-        ang_hist, bin_edges = np.histogram(
-            angles, bins=n_bins, range=(0, 2 * np.pi), density=True
-        )
-        bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
+        # Bin in the original units so converting to radians cannot round
+        # a sample just below a sector boundary into the next sector.
+        counts, edges = np.histogram(degrees % 360, bins=n_bins, range=(0, 360))
+        bin_centers = np.deg2rad((edges[:-1] + edges[1:]) / 2)
+        width = 2 * np.pi / n_bins
+        ang_hist = counts / (degrees.size * width)  # density per radian
 
         bars = ax.bar(
             bin_centers,
             ang_hist,
-            width=2 * np.pi / n_bins,
+            width=width,
             bottom=0.0,
             alpha=0.4,
             edgecolor="black",
