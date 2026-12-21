@@ -461,6 +461,10 @@ class Visualization:
         Requires the direction columns produced by
         :meth:`~pyxations.PreProcessing.saccades_direction`.
 
+        Screen Y increases downwards, so angles run clockwise from the right
+        (0 degrees). The histogram uses 24 fixed 15-degree sectors over the
+        full circle and ignores non-finite angles.
+
         Parameters
         ----------
         saccades : polars.DataFrame
@@ -491,18 +495,20 @@ class Visualization:
             raise ValueError(
                 "Compute saccades direction first by using saccades_direction function from the PreProcessing module."
             )
-        if saccades.is_empty():
-            ax.set_title("Saccades direction")
-            ax.set_yticklabels([])
+        ax.set_theta_direction(-1)
+        ax.set_title("Saccades direction")
+        ax.set_yticklabels([])
+        degrees = saccades.get_column("deg").cast(pl.Float64).to_numpy()
+        degrees = degrees[np.isfinite(degrees)]
+        if not degrees.size:
             return
-        # Convert from deg to rad
-        saccades_rad = saccades.select(pl.col("deg")).to_numpy().ravel() * np.pi / 180
 
         n_bins = 24
-        ang_hist, bin_edges = np.histogram(saccades_rad, bins=24, density=True)
-        bin_centers = [
-            np.mean((bin_edges[i], bin_edges[i + 1])) for i in range(len(bin_edges) - 1)
-        ]
+        angles = np.deg2rad(degrees % 360)
+        ang_hist, bin_edges = np.histogram(
+            angles, bins=n_bins, range=(0, 2 * np.pi), density=True
+        )
+        bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
 
         bars = ax.bar(
             bin_centers,
@@ -512,8 +518,6 @@ class Visualization:
             alpha=0.4,
             edgecolor="black",
         )
-        ax.set_title("Saccades direction")
-        ax.set_yticklabels([])
 
         maximum = np.max(ang_hist)
         for radius, bar in zip(ang_hist, bars):

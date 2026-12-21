@@ -161,6 +161,54 @@ def test_scanpath_handles_more_than_255_fixations(tmp_path):
     assert (output / "scanpath_0_search.png").exists()
 
 
+@pytest.mark.parametrize("multipanel", [False, True])
+def test_saccade_histogram_uses_screen_coordinates(tmp_path, multipanel):
+    # One upward saccade and two downward ones in screen coordinates.
+    saccades = pl.DataFrame({"deg": [-90.0, 90.0, 90.0], "dir": ["up", "down", "down"]})
+    vis = Visualization(tmp_path, "eyelink")
+    if multipanel:
+        fig, axes = plt.subplots(2, 2)
+        vis.sacc_direction(saccades, axs=axes[1, 0], figs=fig)
+    else:
+        vis.sacc_direction(saccades)
+        fig = plt.gcf()
+    try:
+        ax = fig.axes[-1]
+        assert ax.get_theta_direction() == -1
+        assert ax.get_theta_offset() == 0
+        widths = np.array([bar.get_width() for bar in ax.patches])
+        heights = np.array([bar.get_height() for bar in ax.patches])
+        assert len(widths) == 24
+        np.testing.assert_allclose(widths, np.pi / 12)
+        expected = np.zeros(24)
+        expected[6], expected[18] = 2 / 3, 1 / 3
+        np.testing.assert_allclose(heights * widths, expected)
+    finally:
+        plt.close(fig)
+
+
+def test_saccade_histogram_wraps_angles_and_skips_nonfinite(tmp_path):
+    saccades = pl.DataFrame(
+        {"deg": [-180.0, 180.0, 360.0, np.nan, np.inf, None], "dir": [""] * 6}
+    )
+    vis = Visualization(tmp_path, "eyelink")
+    vis.sacc_direction(saccades)
+    try:
+        bars = plt.gca().patches
+        mass = [bar.get_height() * bar.get_width() for bar in bars]
+        expected = np.zeros(24)
+        expected[0], expected[12] = 1 / 3, 2 / 3
+        np.testing.assert_allclose(mass, expected)
+    finally:
+        plt.close()
+
+    vis.sacc_direction(saccades.tail(3))
+    try:
+        assert not plt.gca().patches
+    finally:
+        plt.close()
+
+
 def test_visualization_summary_plots_and_multipanel(tmp_path):
     fixations, saccades, _ = _plot_tables()
     visualization = Visualization(tmp_path, "engbert")
